@@ -248,43 +248,28 @@ private struct EditExerciseBlock: View {
     }
 }
 
-// MARK: - Last 3 sessions for an exercise
+// MARK: - Sessions for an exercise: last 3 up top, then everything older
 
 struct LastSessionsSheet: View {
     var name: String
+    /// Newest first: the whole history for this exercise.
     var sessions: [ExerciseHistoryEntry]
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                LazyVStack(alignment: .leading, spacing: 18) {
                     ForEach(Array(sessions.enumerated()), id: \.offset) { i, session in
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack(spacing: 6) {
-                                Text(i == 0 ? "Most Recent" : i == 1 ? "2 sessions ago" : "3 sessions ago")
-                                    .font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.green)
-                                Text("· \(session.date)").font(.system(size: 12)).foregroundStyle(Theme.muted)
+                        if i == 3 {
+                            HStack(spacing: 8) {
+                                Text("OLDER SESSIONS").font(.system(size: 11, weight: .bold)).tracking(1.2).foregroundStyle(Theme.muted)
+                                Text("\(sessions.count - 3)").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.dim)
+                                Rectangle().fill(Theme.field).frame(height: 1)
                             }
-                            HStack {
-                                Text("SET").frame(width: 32, alignment: .leading)
-                                Text("WEIGHT").frame(maxWidth: .infinity)
-                                Text("REPS").frame(maxWidth: .infinity)
-                            }
-                            .font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.muted)
-                            Divider().overlay(Theme.field)
-                            ForEach(Array(session.sets.enumerated()), id: \.offset) { j, s in
-                                HStack {
-                                    Text("\(j + 1)").font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.muted).frame(width: 32, alignment: .leading)
-                                    Text(s.weight.isEmpty ? "—" : (s.weight == "BW" ? "BW" : "\(s.weight) lbs")).frame(maxWidth: .infinity)
-                                    Text(s.reps.isEmpty ? "—" : s.reps).frame(maxWidth: .infinity)
-                                }
-                                .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text)
-                            }
-                            if !session.notes.isEmpty {
-                                Text(session.notes).font(.system(size: 12)).foregroundStyle(Theme.soft).padding(.top, 2)
-                            }
+                            .padding(.top, 6)
                         }
+                        sessionView(i, session)
                     }
                 }
                 .padding(20)
@@ -295,6 +280,34 @@ struct LastSessionsSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") } } }
         }
         .presentationDetents([.medium, .large])
+    }
+
+    @ViewBuilder private func sessionView(_ i: Int, _ session: ExerciseHistoryEntry) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text(i == 0 ? "Most Recent" : "\(i + 1) sessions ago")
+                    .font(.system(size: 12, weight: .bold)).foregroundStyle(i < 3 ? Theme.green : Theme.soft)
+                Text("· \(session.date)").font(.system(size: 12)).foregroundStyle(Theme.muted)
+            }
+            HStack {
+                Text("SET").frame(width: 32, alignment: .leading)
+                Text("WEIGHT").frame(maxWidth: .infinity)
+                Text("REPS").frame(maxWidth: .infinity)
+            }
+            .font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.muted)
+            Divider().overlay(Theme.field)
+            ForEach(Array(session.sets.enumerated()), id: \.offset) { j, s in
+                HStack {
+                    Text("\(j + 1)").font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.muted).frame(width: 32, alignment: .leading)
+                    Text(s.weight.isEmpty ? "—" : (s.weight == "BW" ? "BW" : "\(s.weight) lbs")).frame(maxWidth: .infinity)
+                    Text(s.reps.isEmpty ? "—" : s.reps).frame(maxWidth: .infinity)
+                }
+                .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.text)
+            }
+            if !session.notes.isEmpty {
+                Text(session.notes).font(.system(size: 12)).foregroundStyle(Theme.soft).padding(.top, 2)
+            }
+        }
     }
 }
 

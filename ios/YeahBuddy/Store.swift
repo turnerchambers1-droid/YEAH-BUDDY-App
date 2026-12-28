@@ -393,16 +393,21 @@ final class Store {
     // MARK: - History
 
     /// Oldest → newest, like the web's getExerciseHistory.
+    /// Only sessions where the exercise has at least one filled-in set count: an exercise
+    /// that was added to a workout but skipped (no sets, or only blank sets) used to become
+    /// the "last session" and hide the previous weights.
     func history(for name: String) -> [ExerciseHistoryEntry] {
         data.workouts.reversed().compactMap { w in
             guard let ex = w.exercises.first(where: { $0.name == name }) else { return nil }
+            let sets = ex.sets.filter { !$0.weight.trimmingCharacters(in: .whitespaces).isEmpty || !$0.reps.trimmingCharacters(in: .whitespaces).isEmpty }
+            guard !sets.isEmpty else { return nil }
             return ExerciseHistoryEntry(
                 workoutID: w.id,
                 date: w.date,
-                maxWeight: ex.sets.map(\.weightValue).max().map { max(0, $0) } ?? 0,
-                totalVolume: ex.sets.reduce(0) { $0 + Double($1.repsValue) * $1.weightValue },
-                sets: ex.sets,
-                hasBW: ex.sets.contains { $0.weight == "BW" },
+                maxWeight: sets.map(\.weightValue).max().map { max(0, $0) } ?? 0,
+                totalVolume: sets.reduce(0) { $0 + Double($1.repsValue) * $1.weightValue },
+                sets: sets,
+                hasBW: sets.contains { $0.weight == "BW" },
                 readyToMoveUp: ex.readyToMoveUp,
                 notes: ex.notes
             )

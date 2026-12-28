@@ -29,7 +29,7 @@ struct ExerciseCard: View {
         let isPR = (maxWeight > 0 && maxWeight > pr) || isBWPR
         let lastSessions = Array(history.suffix(3).reversed())
         let lastSession = lastSessions.first
-        let lastSet = lastSession?.sets.last
+        let lastSet = lastSession?.sets.last(where: { $0.weight == "BW" || $0.weightValue > 0 }) ?? lastSession?.sets.last
         let showPrevMoveUp = (lastSession?.readyToMoveUp ?? false) && !exercise.readyToMoveUp
         let setupNote = store.setupNote(for: name)
         let previousNote = store.latestPreviousNote(for: name)
@@ -103,7 +103,7 @@ struct ExerciseCard: View {
                 .stroke(isCurrent ? Theme.green.opacity(0.25) : .clear, lineWidth: 1)
         )
         .sheet(isPresented: $showLastSessions) {
-            LastSessionsSheet(name: name, sessions: lastSessions)
+            LastSessionsSheet(name: name, sessions: Array(history.reversed()))
         }
         .sheet(isPresented: $showNotesHistory) {
             NotesHistorySheet(name: name)
